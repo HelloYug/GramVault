@@ -1,0 +1,111 @@
+# ==============================================================================
+# Project .gitignore (Aligned with .agents/templates/gitignore.template)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Environment Variables, Secrets, Sessions & Credentials (NEVER COMMIT)
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+credentials.json
+client_secrets.json
+service_account.json
+token.json
+auth.json
+sessions/
+*.session
+cookies.txt
+
+# ------------------------------------------------------------------------------
+# 2. Operating System Metadata
+# ------------------------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*~
+.fuse_hidden*
+.directory
+
+# ------------------------------------------------------------------------------
+# 3. IDEs, Text Editors & Workspace Settings
+# ------------------------------------------------------------------------------
+.vscode/
+*.code-workspace
+.idea/
+*.iws
+*.iml
+*.swp
+*.swo
+
+# ------------------------------------------------------------------------------
+# 4. Python Environment, Build & Caches
+# ------------------------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ------------------------------------------------------------------------------
+# 5. Local Media Archives, SQLite State & Partial Downloads
+# ------------------------------------------------------------------------------
+downloads/
+archive_state.db
+archive_state.db-wal
+archive_state.db-shm
+*.sqlite3
+*.db
+*.sqlite
+*.db-journal
+*.db-wal
+*.db-shm
+*.part
+
+# ------------------------------------------------------------------------------
+# 6. AI Agent Workspaces, Handover & Briefings (ALWAYS IGNORE)
+# ------------------------------------------------------------------------------
+.agents/
+.gemini/
+.claude/
+.cursor/
+docs/HANDOVER.md
+HANDOVER.md
+
+# ------------------------------------------------------------------------------
+# 7. Scratch Scripts & Temporary Files
+# ------------------------------------------------------------------------------
+scripts/temp/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig

@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile Check All Modules
+        run: |
+          python -m py_compile main.py src/config.py src/db.py src/rate_limiter.py src/downloader.py src/exporter.py src/tui.py
+
+      - name: Run Offline Unit & TUI Smoke Tests
+        run: |
+          python - <<'PY'
+          import asyncio, json, sqlite3, tempfile
+          from pathlib import Path
+          from src.config import AppConfig, BASE_DIR
+          from src.db import DownloadDB
+          from src.downloader import parse_input, TargetType, parse_date_filter
+          from src.exporter import run_post_processing
+          from src.tui import InstaArchiverTUI
+
+          # 1. URL parser checks
+          assert parse_input("@NatGeo").username == "natgeo"
+          assert parse_input("https://www.instagram.com/reel/C8xYz123/?igsh=abc").shortcode == "C8xYz123"
+          assert parse_date_filter("2026-01-01").year == 2026
+
+          # 2. SQL schema + seed idempotency
+          conn = sqlite3.connect(":memory:")
+          schema = (BASE_DIR / "database/schema.sql").read_text(encoding="utf-8")
+          seed = (BASE_DIR / "database/seed.sql").read_text(encoding="utf-8")
+          for _ in range(2):
+              conn.executescript(schema)
+              conn.executescript(seed)
+          conn.close()
+
+          # 3. Offline exporter + SQLite check
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              cfg = AppConfig(downloads_dir=root / "downloads", sessions_dir=root / "sessions", db_path=root / "state.db")
+              cfg.ensure_directories()
+              with DownloadDB(cfg.db_path) as db:
+                  assert db.get_downloaded_count() == 0
+              prof = cfg.downloads_dir / "demo"
+              prof.mkdir(parents=True, exist_ok=True)
+              (prof / "metadata.json").write_text(json.dumps({"username": "demo", "profile": {}, "items": []}), encoding="utf-8")
+              run_post_processing("demo", cfg)
+              assert (prof / "creator_brief.md").exists()
+
+          # 4. Textual TUI headless boot check
+          async def check_tui():
+              app = InstaArchiverTUI()
+              async with app.run_test(size=(110, 30)) as pilot:
+                  await pilot.pause()
+
+          asyncio.run(check_tui())
+          print("CI smoke tests PASSED")
+          PY
